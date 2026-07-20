@@ -1,5 +1,6 @@
 const cors = require("cors");
 const express = require("express");
+const bcrypt = require("bcrypt");
 require("./db");
 const User = require("./models/user");
 const Movie = require("./models/movie");
@@ -16,10 +17,10 @@ app.get("/", (req, res) => {
 // Create User
 app.post("/users", async (req, res) => {
   try {
+    const { name, email, password, role } = req.body;
+
     // Check if email already exists
-    const existingUser = await User.findOne({
-      email: req.body.email,
-    });
+    const existingUser = await User.findOne({ email });
 
     if (existingUser) {
       return res.status(400).json({
@@ -27,11 +28,14 @@ app.post("/users", async (req, res) => {
       });
     }
 
+    // Hash the password
+    const hashedPassword = await bcrypt.hash(password, 10);
+
     const user = new User({
-      name: req.body.name,
-      email: req.body.email,
-      password: req.body.password,
-      role: req.body.role,
+      name,
+      email,
+      password: hashedPassword,
+      role,
     });
 
     await user.save();
@@ -61,9 +65,9 @@ app.get("/users", async (req, res) => {
 // Login User
 app.post("/login", async (req, res) => {
   try {
-    const user = await User.findOne({
-      email: req.body.email,
-    });
+    const { email, password } = req.body;
+
+    const user = await User.findOne({ email });
 
     if (!user) {
       return res.status(404).json({
@@ -71,9 +75,11 @@ app.post("/login", async (req, res) => {
       });
     }
 
-    if (user.password !== req.body.password) {
+    const isMatch = await bcrypt.compare(password, user.password);
+
+    if (!isMatch) {
       return res.status(401).json({
-        message: "Invalid password",
+        message: "Invalid email or password",
       });
     }
 
@@ -87,7 +93,6 @@ app.post("/login", async (req, res) => {
     });
   }
 });
-
 
 app.post("/movies", async (req, res) => {
   if (currentUserRole !== "admin") {
