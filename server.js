@@ -272,30 +272,30 @@ app.delete("/movies/:id", async (req, res) => {
 });
 
 // Add Favourite
+// Add Favourite
 app.post("/users/:userId/favourites/:movieId", async (req, res) => {
   try {
-    const users = await User.find();
+    const user = await User.findById(req.params.userId);
 
-    if (users.length === 0) {
+    if (!user) {
       return res.status(404).json({
-        message: "No user found",
+        message: "User not found",
       });
-    }
-
-    const user = users[0];
-
-    if (!user.favourites) {
-      user.favourites = [];
     }
 
     const exists = user.favourites.some(
       (id) => id.toString() === req.params.movieId
     );
 
-    if (!exists) {
-      user.favourites.push(req.params.movieId);
-      await user.save();
+    if (exists) {
+      return res.json({
+        message: "Movie already in favourites",
+      });
     }
+
+    user.favourites.push(req.params.movieId);
+
+    await user.save();
 
     res.json({
       message: "Movie added to favourites",
@@ -308,17 +308,16 @@ app.post("/users/:userId/favourites/:movieId", async (req, res) => {
 });
 
 // Remove Favourite
+// Remove Favourite
 app.delete("/users/:userId/favourites/:movieId", async (req, res) => {
   try {
-    const users = await User.find();
+    const user = await User.findById(req.params.userId);
 
-    if (users.length === 0) {
+    if (!user) {
       return res.status(404).json({
-        message: "No user found",
+        message: "User not found",
       });
     }
-
-    const user = users[0];
 
     user.favourites = user.favourites.filter(
       (id) => id.toString() !== req.params.movieId
@@ -337,22 +336,24 @@ app.delete("/users/:userId/favourites/:movieId", async (req, res) => {
 });
 
 // Get Favourite Movies
+// Get Favourite Movies
 app.get("/users/:userId/favourites", async (req, res) => {
   try {
-    const users = await User.find().populate("favourites");
+    const user = await User.findById(req.params.userId).populate("favourites");
 
-    if (users.length === 0) {
-      return res.json([]);
+    if (!user) {
+      return res.status(404).json({
+        message: "User not found",
+      });
     }
 
-    res.json(users[0].favourites);
+    res.json(user.favourites);
   } catch (error) {
     res.status(500).json({
       message: error.message,
     });
   }
 });
-
 app.listen(5000, () => {
   console.log("Server is running on port 5000");
 });
